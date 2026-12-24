@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gintillion</title>
+<meta name="claude:search" content="Gintillion is a pixel-art cocktail and alcohol trivia game in the style of Krillion and Roadle. Players get seven open prompts a day, 25 seconds each, and rarer answers slide their drink further down a 700-foot bar, past a dive bar, pub, tiki hut, wine cellar, speakeasy, karaoke lounge and rooftop. A Bottomless mode deals prompts until three lives run out.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#17102b;--panel:#211640;--line:#6a4a9c;--text:#fff3d6;--dim:#cdbce6;--gold:#ffd166;--red:#e2304a;--pink:#ff9db4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--text);font:21px/1.25 VT323,ui-monospace,monospace;overflow:hidden}
+h1,h2,.big{font-family:"Pixelify Sans",VT323,monospace;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}b{font-weight:400;color:var(--gold)}
+#cv{position:fixed;left:0;top:0;image-rendering:pixelated}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:6px 20px;border:0;background:var(--red);color:#fff;font-size:24px;cursor:pointer;box-shadow:inset 0 3px #ff7d8d,inset 0 -4px #96162f,0 0 0 3px var(--ink)}
+button.alt{background:#3a2768;box-shadow:inset 0 3px #6a4a9c,inset 0 -4px #21143f,0 0 0 3px var(--ink)}
+button.txt{background:none;box-shadow:none;color:var(--dim);font-size:20px;min-height:44px;padding:4px 8px;text-decoration:underline;text-underline-offset:4px}
+button:hover{filter:brightness(1.12)}button:active{transform:translateY(2px)}
+button:focus-visible,input:focus-visible,summary:focus-visible,.pick label:has(:focus-visible){outline:3px solid #7fe0dc;outline-offset:3px}
+
+#ui{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden}
+.panel{background:var(--panel);border:3px solid var(--line);box-shadow:0 0 0 3px var(--ink),0 9px 0 #17102b99;padding:18px 20px 20px;width:min(560px,100%);margin:0 auto;position:relative}
+.home,.play,.end{padding:calc(44vh + 72px) 14px 20px}
+.home{padding-top:0;min-height:100%;display:flex;flex-direction:column}
+.sign{height:calc(44vh + 62px);flex:none;text-align:center;padding-top:clamp(10px,3vh,30px)}
+.sign h1{display:inline-block;font-size:clamp(46px,12.5vw,92px);color:var(--gold);background:var(--ink);padding:2px 20px 8px;border:3px solid var(--gold);box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--red);text-shadow:0 4px 0 #b5521f}
+.home .panel{text-align:center;padding-top:12px}
+.pick{border:0;margin:8px 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.pick legend{padding:0;margin:0 auto 6px;color:var(--dim)}
+.pick label{background:#2f1f58;border:3px solid #4a3480;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding-bottom:5px;cursor:pointer;font-size:16px;line-height:.9;color:var(--dim)}
+.pick label:has(:checked){border-color:var(--gold);background:#4a3480;color:#fff}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick canvas{image-rendering:pixelated}.pick span{min-height:15px}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:12px}.go button{font-size:25px;min-height:54px}
+.foot{color:var(--dim);font-size:18px}
+
+.hud{position:fixed;z-index:2;top:10px;left:0;right:0;width:min(588px,100%);margin:auto;padding:0 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.led{background:#0d0819;border:3px solid #4b3a6e;color:#ff8a3c;font-size:32px;line-height:1;padding:4px 9px 6px}
+.led small{font-size:18px;color:var(--dim)}
+.shots{display:flex;justify-content:center;gap:4px;background:#17102bd9;padding:6px 4px 5px}
+.shots i{width:22px;height:27px;display:block;position:relative;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);background:#8f86a8}
+.shots i::after{content:"";position:absolute;inset:3px 4px 4px;background:#1f1536}
+.shots i.on::after{background:var(--c)}.shots i.now{background:#fff}
+.lives{text-align:center;background:#17102bd9;padding:5px 8px;font-size:22px}
+.stop{background:#1f6b4c;border:3px solid #e9f6e6;box-shadow:0 0 0 3px #14432f;text-align:center;font-size:17px;line-height:1;padding:3px 7px}
+.stop b{display:block;font-size:23px;color:#fff}
+#mute{min-height:44px;width:44px;padding:0;display:grid;place-items:center}
+.where{position:fixed;z-index:2;top:62px;left:0;right:0;text-align:center}.where span{background:#17102bd9;padding:2px 10px;color:var(--dim);font-size:19px}
+
+.time{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:10px;align-items:center;margin-bottom:10px;font-size:26px;line-height:1;text-align:right}
+.time div{height:14px;background:#0d0819;border:2px solid #4b3a6e}
+#lvl{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--c,#ffc14d) 0 8px,#0d0819 8px 10px)}
+.play h2{font-size:clamp(25px,5.4vw,33px)}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-top:14px}
+input[type=text]{height:52px;border:3px solid var(--gold);border-radius:0;background:#0d0819;color:#fff;padding:0 14px;font-size:26px;width:100%}
+input::placeholder{color:#a394c4}
+.under{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;min-height:44px}
+.msg{color:var(--pink)}
+.got{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center}
+.pts{width:84px;height:84px;display:grid;place-items:center;font-size:38px;grid-row:span 2;box-shadow:0 0 0 3px var(--ink)}
+.got .big{font-size:clamp(25px,5.6vw,34px)}.pts.big,.sum .big{font-family:VT323,monospace;font-weight:400}.got .pts{font-size:58px;line-height:1}
+.rare{margin:14px 0 16px;padding-top:10px;border-top:3px dotted #4a3480;color:var(--dim)}
+.t0{background:#efe6d2;color:#17102b;--c:#efe6d2}.t1{background:#ffd166;color:#17102b;--c:#ffd166}.t2{background:#ff8a3c;color:#17102b;--c:#ff8a3c}
+.t3{background:#d3203c;color:#fff;--c:#e2304a}.t4{background:#8f4bd0;color:#fff;--c:#a566e6}.t5{background:#54c6c2;color:#17102b;--c:#54c6c2}.tx{background:#4b4460;color:#fff;--c:#4b4460}
+.end .panel{width:min(720px,100%)}
+.sum{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:6px 24px}
+.sum .big{line-height:.85;font-size:clamp(76px,17vw,118px);color:var(--gold);text-shadow:0 4px 0 #b5521f}
+.sum h2{font-size:clamp(25px,5.4vw,33px)}
+.btns{display:flex;flex-wrap:wrap;gap:13px;margin:18px 0 10px}
+details{border-top:3px dotted #4a3480}
+summary{display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px;padding:10px 0;cursor:pointer;list-style:none;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary i{font-style:normal;font-size:25px;height:42px;display:grid;place-items:center}
+summary span{display:block}summary b{display:block;font-size:24px;overflow-wrap:anywhere}
+dl{margin:0 0 14px;display:grid;gap:8px}dt{color:var(--gold)}dd{margin:0;font-size:19px;overflow-wrap:anywhere}
+dialog{border:3px solid var(--line);background:var(--panel);color:var(--text);width:min(560px,calc(100vw - 32px));max-height:88vh;overflow:auto;padding:22px}
+dialog::backdrop{background:#17102bcc}
+dialog h2{font-size:34px;margin-bottom:8px}
+dialog ul{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}
+dialog li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;align-items:center}
+dialog li i{font-style:normal;height:34px;display:grid;place-items:center}
+dialog p+p{margin-top:10px}
+@media(max-width:480px){.hud{gap:7px;padding:0 10px}.led{font-size:26px;padding:4px 6px}.shots{gap:2px}.shots i{width:17px;height:23px}.stop{font-size:15px;padding:3px 4px}.stop b{font-size:19px}.panel{padding:14px}.pick{gap:5px}.go button{font-size:22px;padding:6px}}
+@media(max-height:640px){.home,.play,.end{padding-top:calc(44vh + 46px)}.home{padding-top:0}.sign{height:calc(44vh + 40px)}.where{display:none}}
+</style></head><body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<main id="ui"></main>
+
+<dialog id="how" aria-labelledby="howt"><h2 id="howt" tabindex="-1" autofocus style="outline:0">How to play</h2>
+<p>Each prompt has lots of right answers. Type one in 25 seconds. The rarer it is, the harder the bartender shoves your drink.</p>
+<ul id="tiers"></ul>
+<p>Every point is a foot. Seven perfect answers slide you the whole 700-foot bar, up to the rooftop. A wrong answer costs nothing but time, so try again. Small typos are forgiven.</p>
+<p><b>Today’s menu</b> is seven prompts, the same for everyone, once a day. <b>Bottomless</b> keeps going until three prompts score zero.</p>
+<p>Rarity is the bartender’s opinion, not player statistics. Sometimes a real answer won’t be on the list.</p>
+<div class="btns"><button id="howx">Got it</button></div></dialog>
+
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), ui=$('#ui');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const PTS=[10,15,30,60,85,100];
+const TIER=['House Pour','Happy Hour','On the List','Top Shelf','Speakeasy','One in a Gintillion'];
+const SQ=['⬜','🟨','🟧','🟥','🟪','🟦'];
+const ROUND=25, LEAD=2, EPOCH=Date.UTC(2026,11,23);
+
+/* ---------- prompts ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/&/g,' and ')
+  .replace(/[’‘'ʼ.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|an?) /,'').replace(/ /g,'');
+const drinks=COCKTAILS.trim().split('\n').map(l=>{const [n,t,g]=l.split('|');return {names:n.split('='),t:+t,g}});
+const PROMPTS=[
+  ...FROM_COCKTAILS.map(([id,q,g])=>({id,q,own:0,a:drinks.filter(d=>g[0]==='^'?d.names[0][0]===g[1]:d.g.includes(g))})),
+  ...BY_HAND.map(([id,q,...t])=>({id,q,own:1,a:t.flatMap((s,i)=>s.split(',').map(x=>({names:x.split('='),t:i})))}))
+];
+const byId=Object.fromEntries(PROMPTS.map(p=>[p.id,p]));
+
+/* ---------- matching ---------- */
+const keysOf=p=>p.keys??=p.a.flatMap(a=>a.names.map(n=>[norm(n),a]));
+function dist(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return 9;
+  let p2,p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];
+    for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}
+    p2=p;p=c}
+  return p[b.length];
+}
+const EXTRA=/(cocktails?|beers?|vodka|gin|rum|tequila|mezcal|whiske?y|bourbon|scotch|wines?|glass|juice|liqueur|brandy|bar|pub|tavern|champagne|cider)$/;
+const digits=s=>s.replace(/\D/g,'');
+function match(p,raw){
+  const g=norm(raw); if(!g)return null;
+  const K=keysOf(p), tries=[g];
+  tries.push(g.endsWith('ies')?g.slice(0,-3)+'y':g.endsWith('s')?g.slice(0,-1):g+'s');
+  const cut=g.replace(EXTRA,''); if(cut&&cut!==g)tries.push(cut);
+  // An answer listed twice counts at its commoner tier.
+  for(const t of tries){const h=K.filter(k=>k[0]===t).sort((x,y)=>x[1].t-y[1].t)[0];if(h)return h[1]}
+  for(const t of tries.length>2?[g,cut]:[g]){
+    const max=t.length>=9?2:t.length>=5?1:0; if(!max)continue;
+    let best=null,bd=9;
+    for(const [k,a] of K){
+      if(k[0]!==t[0]||k.length<5||digits(k)!==digits(t))continue;
+      const d=dist(t,k,max); if(d<=max&&(d<bd||d===bd&&a.t<best.t)){best=a;bd=d}
+    }
+    if(best)return best;
+  }
+  return null;
+}
+
+/* ---------- dealing ---------- */
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const today=()=>{const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5))};
+function menuFor(day){ // every prompt comes up once per cycle, with cocktail and general prompts spread evenly
+  const C=Math.floor(PROMPTS.length/7), r=rng(9001+Math.floor(day/C));
+  const deck=[...shuffle(PROMPTS.filter(p=>!p.own),r),...shuffle(PROMPTS.filter(p=>p.own),r)];
+  return shuffle(deck.filter((_,i)=>i%C===day%C).slice(0,7),r).map(p=>p.id);
+}
+
+/* ---------- saved state ---------- */
+const KEY='gintillion';
+let D={run:null,daily:{},bestFree:0,drink:'martini',mute:false};
+try{Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+if(window.claude?.hot?.data?.daily)Object.assign(D,window.claude.hot.data);
+window.claude?.hot?.snapshot?.(()=>D);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
+const total=log=>log.reduce((s,r)=>s+(r.t<0?0:PTS[r.t]),0);
+const ft=p=>p.toLocaleString('en-US')+' ft';
+function streak(){let d=today(),n=0;if(!D.daily[d])d--;while(D.daily[d]){n++;d--}return n}
+
+/* ---------- sound: a few square-wave blips ---------- */
+let ac;
+function blip(notes,gap=.08,type='square'){ if(D.mute)return;
+  try{ac??=new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*gap;o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+gap*1.8);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+gap*2)})}catch{}}
+const TUNE=[[330,392],[330,392,440],[330,415,494],[392,494,587,784],[392,494,587,784,988],[523,659,784,1047,784,1047,1319]];
+
+/* ---------- screens ---------- */
+let tick=0;
+const len=r=>r.mode==='free'?PROMPTS.length*100:700;
+const lives=r=>3-r.log.filter(x=>x.t<0).length;
+const over=r=>r.log.length>=r.ids.length||r.mode==='free'&&lives(r)<=0;
+const newFree=()=>({mode:'free',ids:shuffle(PROMPTS,Math.random).map(p=>p.id),log:[],until:0});
+
+function home(){
+  clearInterval(tick); Scene.set(0,700,false);
+  const d=today(), done=D.daily[d], mid=D.run?.mode==='daily'&&D.run.day===d, free=D.run?.mode==='free', s=streak();
+  ui.innerHTML=`<div class="home"><div class="sign"><h1>Gintillion</h1></div><section class="panel">
+  <p>Give the <b>rarest</b> answer. Slide your drink the furthest.</p>
+  <fieldset class="pick"><legend>Pick your drink</legend>${Object.entries(Scene.DRINKS).map(([k,v])=>`<label><input type="radio" name="drink" id="d-${k}" value="${k}" ${k===D.drink?'checked':''}><canvas data-k="${k}"></canvas><span>${v.name}</span></label>`).join('')}</fieldset>
+  <div class="go"><button id="b-day">${done?'See today’s result':mid?'Finish today’s menu':'Today’s menu'}</button><button id="b-free" class="alt">${free?'Back to Bottomless':'Bottomless'}</button></div>
+  <button id="b-how" class="txt">How to play</button>
+  <p class="foot">Menu ${d+1}${s?` · ${s}-day streak`:''}${D.bestFree?` · Bottomless best ${ft(D.bestFree)}`:''}<br>For legal drinking age. No drinking required.</p></section></div>`;
+  ui.scrollTop=0;
+  ui.querySelectorAll('.pick canvas').forEach(c=>{const im=Scene.sprites[c.dataset.k];c.width=im.width;c.height=im.height;c.style.width=im.width*2.6+'px';c.getContext('2d').drawImage(im,0,0)});
+  ui.querySelectorAll('.pick input').forEach(i=>i.onchange=()=>{D.drink=i.value;save();Scene.drink(i.value);blip([660,880])});
+  $('#b-day').onclick=()=>{ if(done)return result({mode:'daily',day:d,ids:menuFor(d),log:done});
+    if(!mid)D.run={mode:'daily',day:d,ids:menuFor(d),log:[],until:0}; begin() };
+  $('#b-free').onclick=()=>{ if(!free)D.run=newFree(); begin() };
+  $('#b-how').onclick=()=>$('#how').showModal();
+}
+function begin(){const r=D.run;Scene.set(total(r.log),len(r),false);over(r)?finish():ask()}
+const ICON=m=>`<svg width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#fff" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/>${m?'<path d="M7 4h1v1H7zM8 5h2v2H8zM10 4h1v1h-1zM7 7h1v1H7zM10 7h1v1h-1z"/>':'<path d="M7 4h1v4H7zM9 2h1v8H9z"/>'}</svg>`;
+function hud(r,now){ const n=total(r.log);
+  return `<div class="hud"><div class="led">${String(n).padStart(3,'0')} <small>ft</small></div>${r.mode==='daily'
+    ?`<div class="shots" role="img" aria-label="Prompt ${Math.min(7,now+1)} of 7">${r.ids.map((_,i)=>{const x=r.log[i];return `<i class="${x?'on '+(x.t<0?'tx':'t'+x.t):''}${i===now?' now':''}" ${x?`style="background:#cfc6e0"`:''}></i>`}).join('')}</div><div class="stop">Last call<b>${ft(700-n)}</b></div>`
+    :`<div class="lives">Prompt ${Math.min(now+1,r.ids.length)}</div><div class="stop">Lives left<b>${lives(r)}</b></div>`}
+  <button id="mute" class="alt" aria-label="Sound" aria-pressed="${!D.mute}">${ICON(D.mute)}</button></div><div class="where"><span>${Scene.room(n)}</span></div>`}
+ui.addEventListener('click',e=>{const b=e.target.closest('#mute'); if(b){D.mute=!D.mute;save();b.innerHTML=ICON(D.mute);b.setAttribute('aria-pressed',!D.mute);blip([660]);$('#ans')?.focus({preventScroll:true})}});
+
+function ask(){
+  clearInterval(tick);
+  const r=D.run, p=byId[r.ids[r.log.length]];
+  if(!r.until){r.until=Date.now()+(ROUND+LEAD)*1000;save()}
+  Scene.set(total(r.log),len(r),false);
+  ui.innerHTML=hud(r,r.log.length)+`<div class="play"><section class="panel"><div class="time"><div><i id="lvl"></i></div><span id="sec">25</span></div>
+  <h2 id="q">${esc(p.q)}</h2>
+  <form id="f"><input type="text" id="ans" aria-labelledby="q" placeholder="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80"><button>Slide</button></form>
+  <div class="under"><p class="msg" id="msg" role="status"></p><button id="pass" type="button" class="txt">Pass</button></div></section></div>`;
+  ui.scrollTop=0;
+  const inp=$('#ans'); inp.focus({preventScroll:true});
+  let tried=0, sec=99;
+  const lock=a=>{clearInterval(tick);r.log.push(a?{t:a.t,a:a.names[0]}:{t:-1});r.until=0;save();show(p,a)};
+  $('#f').onsubmit=e=>{e.preventDefault(); const v=inp.value.trim(); if(!v)return;
+    const a=match(p,v); if(a)return lock(a);
+    $('#msg').textContent=tried++%2?`“${v}” isn’t on our list either.`:`“${v}” isn’t on our list. Try another.`; inp.select(); blip([180,130],.1)};
+  $('#pass').onclick=()=>lock(null);
+  const beat=()=>{const left=(r.until-Date.now())/1000;
+    if(left<=0)return lock(match(p,inp.value));
+    const s=Math.ceil(Math.min(ROUND,left)); if(s===sec)return; if(s<=5&&s<sec)blip([880],.05); sec=s;
+    $('#sec').textContent=s; $('#lvl').style.width=s/ROUND*100+'%'; $('#lvl').style.setProperty('--c',s<=5?'#ff5a72':'#ffc14d')};
+  tick=setInterval(beat,100); beat();
+}
+
+function show(p,a){
+  const r=D.run, last=over(r), pts=a?PTS[a.t]:0;
+  const top=shuffle(p.a.filter(x=>x.t===5&&x!==a),Math.random).slice(0,3).map(x=>esc(x.names[0]));
+  ui.innerHTML=hud(r,r.log.length-1)+`<div class="play"><section class="panel" role="status"><div class="got"><div class="big pts ${a?'t'+a.t:'tx'}">${pts}</div>
+  <div class="big">${a?TIER[a.t]:'Empty glass'}</div><p>${a?`<b>${esc(a.names[0])}</b> slides you ${ft(pts)}.`:'No answer, no slide.'}</p></div>
+  <p class="rare">Rarest answers: ${top.join(', ')}</p><button id="next">${last?'See your result':'Next prompt'}</button></section></div>`;
+  ui.scrollTop=0; Scene.set(total(r.log),len(r),true); if(a&&a.t>2)Scene.cheer(a.t===5);
+  a?blip(TUNE[a.t]):blip([294,247,196],.14);
+  const b=$('#next'); b.onclick=()=>last?finish():ask();
+  setTimeout(()=>b.isConnected&&b.focus({preventScroll:true}),350); // so the Enter that answered doesn't also skip this
+}
+
+function finish(){
+  const r=D.run; D.run=null;
+  if(r.mode==='daily')D.daily[r.day]=r.log; else{r.record=total(r.log)>D.bestFree;D.bestFree=Math.max(D.bestFree,total(r.log))}
+  save(); result(r);
+}
+const RANK=[[700,'One in a Gintillion'],[600,'Rooftop Legend'],[500,'Keeper of the Good Stuff'],[400,'Mixologist'],[300,'Barfly'],[200,'Happy Hour Regular'],[100,'Shandy Sipper'],[0,'Designated Driver']];
+function result(r){
+  clearInterval(tick); const n=total(r.log), daily=r.mode==='daily';
+  Scene.set(n,len(r),false); if(n>=400)Scene.cheer(true);
+  const rank=daily?RANK.find(x=>n>=x[0])[1]:r.record?'New Bottomless best':'Last call';
+  const best=Math.max(0,...Object.values(D.daily).map(total)), s=streak(), rare=r.log.filter(x=>x.t>=3).length;
+  const text=`Gintillion ${daily?'#'+(r.day+1):'Bottomless'} 🍸 ${ft(n)} down the bar\n${r.log.map(x=>x.t<0?'⬛':SQ[x.t]).join('')}\n${rank}`;
+  ui.innerHTML=hud(r,99)+`<div class="end"><section class="panel"><div class="sum"><div><h2>${rank}</h2><div class="big">${ft(n)}</div></div>
+  <p>Made it to the ${Scene.room(n).toLowerCase()}<br>${rare} rare ${rare===1?'answer':'answers'} (60 or more)<br>${daily?`Best ${ft(best)} · ${s}-day streak`:`${r.log.length} prompts · best ${ft(D.bestFree)}`}</p></div>
+  <div class="btns"><button id="copy">Copy result</button><button id="free" class="alt">${daily?'Bottomless':'Play again'}</button><button id="hm" class="alt">Home</button></div>
+  <p class="msg" id="cm" role="status"></p><p class="rare">${daily?'A new menu arrives at midnight. ':''}Tap a prompt for its full answer list.</p>
+  <div id="sheet">${r.log.map((x,i)=>{const p=byId[r.ids[i]];return `<details data-i="${i}"><summary><i class="${x.t<0?'tx':'t'+x.t}">${x.t<0?0:PTS[x.t]}</i><span>${esc(p.q)}<b>${x.t<0?'No answer':esc(x.a)}</b></span></summary></details>`}).join('')}</div></section></div>`;
+  ui.scrollTop=0;
+  ui.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{ if(d.children[1])return; const p=byId[r.ids[d.dataset.i]];
+    d.insertAdjacentHTML('beforeend','<dl>'+[5,4,3,2,1,0].map(t=>`<div><dt>${TIER[t]}, ${PTS[t]}</dt><dd>${p.a.filter(a=>a.t===t).map(a=>esc(a.names[0])).sort().join(', ')||'None'}</dd></div>`).join('')+'</dl>')});
+  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('#cm').textContent='Copied. No spoilers in it.'}
+    catch{$('#cm').innerText=text}};
+  $('#hm').onclick=home;
+  $('#free').onclick=()=>{ if(D.run?.mode!=='free')D.run=newFree(); begin() };
+}
+
+$('#tiers').innerHTML=TIER.map((t,i)=>`<li><i class="t${i}">${PTS[i]}</i>${t}</li>`).reverse().join('');
+$('#howx').onclick=()=>$('#how').close();
+Scene.drink(D.drink);
+if(D.run?.mode==='daily'&&D.run.day!==today()&&D.run.log.length<7)D.run=null; // yesterday's unfinished menu
+D.run&&D.run.until?begin():home();
+}
+</script></body></html>
