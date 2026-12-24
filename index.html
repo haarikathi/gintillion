@@ -110,10 +110,14 @@ const ROUND=25, LEAD=2, EPOCH=Date.UTC(2026,11,23);
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/&/g,' and ')
   .replace(/[’‘'ʼ.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|an?) /,'').replace(/ /g,'');
 const drinks=COCKTAILS.trim().split('\n').map(l=>{const [n,t,g]=l.split('|');return {names:n.split('='),t:+t,g}});
-const PROMPTS=[
-  ...FROM_COCKTAILS.map(([id,q,g])=>({id,q,own:0,a:drinks.filter(d=>g[0]==='^'?d.names[0][0]===g[1]:d.g.includes(g))})),
-  ...BY_HAND.map(([id,q,...t])=>({id,q,own:1,a:t.flatMap((s,i)=>s.split(',').map(x=>({names:x.split('='),t:i})))}))
+const fits=(d,g)=>g[0]==='^'?g.slice(1).includes(d.names[0][0]):g==='1'?!/\s/.test(d.names[0]):d.g.includes(g);
+const batch=(mixed,hand)=>[
+  ...mixed.map(([id,q,g])=>({id,q,own:0,a:drinks.filter(d=>fits(d,g))})),
+  ...hand.map(([id,q,...t])=>({id,q,own:1,a:t.flatMap((s,i)=>s.split(',').map(x=>({names:x.split('='),t:i})))}))
 ];
+const FIRST=batch(FROM_COCKTAILS,BY_HAND), PROMPTS=[...FIRST,...batch(FROM_COCKTAILS_2,BY_HAND_2)];
+// Which prompts are dealt from which day. To add prompts, add a deck with a future day; never change an old one.
+const DECKS=[{from:0,cards:FIRST},{from:2,cards:PROMPTS}];
 const byId=Object.fromEntries(PROMPTS.map(p=>[p.id,p]));
 
 /* ---------- matching ---------- */
@@ -153,9 +157,9 @@ function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Ma
 function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const today=()=>{const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5))};
 function menuFor(day){ // every prompt comes up once per cycle, with cocktail and general prompts spread evenly
-  const C=Math.floor(PROMPTS.length/7), r=rng(9001+Math.floor(day/C));
-  const deck=[...shuffle(PROMPTS.filter(p=>!p.own),r),...shuffle(PROMPTS.filter(p=>p.own),r)];
-  return shuffle(deck.filter((_,i)=>i%C===day%C).slice(0,7),r).map(p=>p.id);
+  const {from,cards}=DECKS.findLast(d=>day>=d.from), n=day-from, C=Math.floor(cards.length/7), r=rng(9001+from*1000+Math.floor(n/C));
+  const deck=[...shuffle(cards.filter(p=>!p.own),r),...shuffle(cards.filter(p=>p.own),r)];
+  return shuffle(deck.filter((_,i)=>i%C===n%C).slice(0,7),r).map(p=>p.id);
 }
 
 /* ---------- saved state ---------- */

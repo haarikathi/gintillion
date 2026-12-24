@@ -1,12 +1,19 @@
+// node check.mjs: checks the answer lists using the game's own matching code.
 import fs from 'fs';
-const src=fs.readFileSync(process.argv[2],'utf8');
-const [C,F,H]=new Function(src+';return [COCKTAILS,FROM_COCKTAILS,BY_HAND]')();
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/&/g,' and ').replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a|an) /,'').replace(/ /g,'');
-const cs=C.trim().split('\n').map(l=>l.split('|'));
-console.log(cs.length,'cocktails',F.length+H.length,'prompts');
-for(const c of cs) if(c.length!=3||!/^[0-5]$/.test(c[1])) console.log('BAD',c);
-for(const [id,q,tag] of F){const m=cs.filter(c=>tag[0]=='^'?c[0][0]==tag[1]:c[2].includes(tag));const n=[0,0,0,0,0,0];m.forEach(c=>n[c[1]]++);console.log(id,m.length,n.join('/'))}
-let tot=0;
-for(const [id,q,...t] of H){if(t.length!=6)console.log('TIERS',id,t.length);const seen={},n=[];t.forEach((s,i)=>{const e=s.split(',');n.push(e.length);e.forEach(x=>x.split('=').forEach(a=>{const k=norm(a);if(!k)console.log('EMPTY',id,x);if(seen[k]&&seen[k]!=i+x)console.log('DUP',id,a,'|',seen[k],'|',i+x);seen[k]=i+x}))});tot+=n.reduce((a,b)=>a+b);console.log(id,n.join('/'))}
-console.log(tot);
-const s={};cs.forEach(c=>c[0].split('=').forEach(a=>{const k=norm(a);if(s[k])console.log('CDUP',a);s[k]=1}));
+const data=fs.readFileSync('data.js','utf8'), html=fs.readFileSync('index.html','utf8');
+const logic=html.slice(html.indexOf('/* ---------- prompts'),html.indexOf('/* ---------- saved state'));
+const {PROMPTS,match,norm,menuFor,DECKS}=new Function(data+';const EPOCH=0;'+logic+';return {PROMPTS,match,norm,menuFor,DECKS}')();
+let bad=0; const say=(...m)=>{bad++;console.log(...m)};
+if(new Set(PROMPTS.map(p=>p.id)).size!==PROMPTS.length)say('two prompts share an id');
+for(const p of PROMPTS){
+  const n=[0,0,0,0,0,0], seen={};
+  for(const a of p.a){ if(!(a.t in n))say(p.id,'has more than six tiers'); n[a.t]++;
+    for(const s of a.names){ const k=norm(s); if(!k)say(p.id,'empty answer near',a.names[0]);
+      if(seen[k]&&seen[k]!==a)say(p.id,'lists twice:',s,`(${seen[k].names[0]} tier ${seen[k].t}, ${a.names[0]} tier ${a.t})`); seen[k]??=a;
+      if(!match(p,s))say(p.id,'cannot match its own answer',s) } }
+  if(n.some(x=>!x))say(p.id,'has an empty tier',n.join('/'));
+  if(process.argv.includes('-v'))console.log(p.id,n.join('/'));
+}
+for(const d of DECKS){ const C=d.cards.length/7; if(C%1)say('deck from day',d.from,'is not a multiple of 7');
+  const ids=Array.from({length:C},(_,i)=>menuFor(d.from+i)).flat(); if(d===DECKS.at(-1)&&new Set(ids).size!==d.cards.length)say('a prompt repeats within the cycle') }
+console.log(PROMPTS.length,'prompts,',PROMPTS.reduce((s,p)=>s+p.a.length,0),'answers,',bad,'problems');

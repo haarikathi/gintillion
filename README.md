@@ -15,6 +15,6 @@ It is a static page with no build step. Serve the folder and open it:
 - `index.html`: screens, rules, timer and scoring
 - `data.js`: prompts and answer lists. Tiers run from common to rare; `Name=alias=alias` lists accepted spellings
 - `scene.js`: the pixel-art bar
-- `check.mjs`: run `node check.mjs data.js` after editing answers to find duplicates
+- `check.mjs`: run `node check.mjs` after editing answers. It checks every list with the game's own matching code
 
-Adding, removing or reordering prompts changes the daily menus.
+There are 84 prompts, enough for 12 days of menus before they repeat. To add more, put them in a new batch in `data.js` and add a deck with a future start day (see `DECKS` in `index.html`), so menus people have already played stay the same.
